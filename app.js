@@ -30,4 +30,29 @@ const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entr
 document.querySelectorAll('.filter').forEach(button=>button.addEventListener('click',()=>{document.querySelector('.filter.active')?.classList.remove('active');button.classList.add('active');document.querySelectorAll('.service-group').forEach(group=>group.hidden=button.dataset.filter!=='all'&&group.dataset.type!==button.dataset.filter)}));
 const menu=document.querySelector('.menu-toggle');menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));document.querySelector('.nav').classList.toggle('open',open)});document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelector('.nav').classList.remove('open');menu.setAttribute('aria-expanded','false')}));
 document.querySelector('#year').textContent=new Date().getFullYear();
-const art=document.querySelector('.hero-art');if(matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){art.addEventListener('pointermove',e=>{const r=art.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;art.style.setProperty('--tilt-y',`${x*7}deg`);art.style.setProperty('--tilt-x',`${-y*6}deg`)});art.addEventListener('pointerleave',()=>{art.style.setProperty('--tilt-y','0deg');art.style.setProperty('--tilt-x','0deg')})}
+const reviews=[
+ {name:'Michał',service:'Combo (włosy + broda)',barber:'Arsentii',quote:'Pełen profesjonalizm i dokładność.'},
+ {name:'Maciej',service:'Strzyżenie męskie',barber:'Arsentii',quote:'Precyzja, profesjonalizm w pełnej krasie.'},
+ {name:'Kostiantyn',service:'Strzyżenie maszynką',barber:'Olena',quote:'Wszystko było dobrze. Polecam Olenę!'},
+ {name:'Vladislav',service:'Strzyżenie męskie',barber:'Anastasiia',quote:'Хорошая атмосфера! Мастера своего дела!'},
+ {name:'Przemek',service:'Strzyżenie męskie',barber:'Olena',quote:'10/10'}
+];
+let reviewIndex=0;const reviewTrack=document.querySelector('#review-track');
+function showReview(index){reviewIndex=(index+reviews.length)%reviews.length;const r=reviews[reviewIndex];reviewTrack.innerHTML=`<article class="review-card"><div class="review-card-top"><span class="stars">★★★★★</span><span class="review-check">BOOKSY · POTWIERDZONY KLIENT</span></div><blockquote>„${r.quote}”</blockquote><p class="review-author">${r.name}<span>${r.service} · ${r.barber}</span></p></article>`;document.querySelector('#review-position').textContent=`${String(reviewIndex+1).padStart(2,'0')} / ${String(reviews.length).padStart(2,'0')}`}
+showReview(0);document.querySelector('#review-prev').addEventListener('click',()=>showReview(reviewIndex-1));document.querySelector('#review-next').addEventListener('click',()=>showReview(reviewIndex+1));
+let swipeStart=0;reviewTrack.addEventListener('pointerdown',e=>swipeStart=e.clientX);reviewTrack.addEventListener('pointerup',e=>{const delta=e.clientX-swipeStart;if(Math.abs(delta)>45)showReview(reviewIndex+(delta<0?1:-1))});
+const cookieBanner=document.querySelector('#cookie-banner'),cookiePrefs=document.querySelector('#cookie-preferences');
+const cookieKey='black-alpha-cookie-preferences';let savedConsent=null;try{savedConsent=JSON.parse(localStorage.getItem(cookieKey)||'null')}catch{}
+if(!savedConsent)cookieBanner.hidden=false;else{document.querySelector('#cookie-analytics').checked=Boolean(savedConsent.analytics);document.querySelector('#cookie-marketing').checked=Boolean(savedConsent.marketing)}
+function saveCookieChoice(choice){try{localStorage.setItem(cookieKey,JSON.stringify({necessary:true,analytics:Boolean(choice.analytics),marketing:Boolean(choice.marketing),savedAt:new Date().toISOString()}))}catch{}cookieBanner.hidden=true}
+document.querySelector('#cookies-accept').addEventListener('click',()=>saveCookieChoice({analytics:true,marketing:true}));
+document.querySelector('#cookies-reject').addEventListener('click',()=>{document.querySelector('#cookie-analytics').checked=false;document.querySelector('#cookie-marketing').checked=false;saveCookieChoice({analytics:false,marketing:false})});
+document.querySelector('#cookies-customize').addEventListener('click',()=>saveCookieChoice({analytics:document.querySelector('#cookie-analytics').checked,marketing:document.querySelector('#cookie-marketing').checked}));
+document.querySelector('#cookie-settings-open').addEventListener('click',()=>{cookieBanner.hidden=false;cookiePrefs.open=true});
+const starCanvas=document.querySelector('#starfield'),starCtx=starCanvas.getContext('2d'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let stars=[],scrollDepth=0,starFrame=0;
+function resizeStars(){const dpr=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;starCanvas.width=w*dpr;starCanvas.height=h*dpr;starCanvas.style.width=`${w}px`;starCanvas.style.height=`${h}px`;starCtx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.min(115,Math.floor(w*h/10000))},()=>({x:Math.random()*w,y:Math.random()*h,z:.2+Math.random()*.8,r:.35+Math.random()*1.25,phase:Math.random()*6.28}))}
+function paintStars(time=0){const w=innerWidth,h=innerHeight;starCtx.clearRect(0,0,w,h);for(const s of stars){const drift=(scrollDepth*s.z*.075+time*.002*s.z),y=((s.y+drift)%h+h)%h,x=(s.x+Math.sin(time*.00035+s.phase)*9*s.z+w)%w,alpha=.16+s.z*.38*(.76+.24*Math.sin(time*.001+s.phase));starCtx.beginPath();starCtx.arc(x,y,s.r*s.z,0,Math.PI*2);starCtx.fillStyle=`rgba(235,240,244,${alpha})`;starCtx.fill();if(s.z>.75){starCtx.fillRect(x-3*s.z,y-.35,6*s.z,.7);starCtx.fillRect(x-.35,y-3*s.z,.7,6*s.z)}}if(!reducedMotion)starFrame=requestAnimationFrame(paintStars)}
+resizeStars();paintStars();addEventListener('resize',resizeStars,{passive:true});addEventListener('scroll',()=>{scrollDepth=scrollY;if(reducedMotion)paintStars(0)},{passive:true});
+
+
